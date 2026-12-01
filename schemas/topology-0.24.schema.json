@@ -1,0 +1,1105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://files.remotivelabs.com/schemas/topology-0.24.schema.json",
+  "title": "Remotive Topology",
+  "oneOf": [
+    { "$ref": "#/definitions/platform_schema" },
+    { "$ref": "#/definitions/instance_schema" }
+  ],
+  "definitions": {
+    "platform_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The platform describes which ECUs and services that exist and how they communicate, see [docs](https://developer.remotivelabs.com/docs/remotive-topology/usage/platform)",
+      "properties": {
+        "schema": {
+          "type": "string",
+          "const": "remotive-topology-platform:0.24"
+        },
+        "includes": {
+          "type": "array",
+          "description": "Platform files to include (.platform.yaml or .arxml)",
+          "items": { "type": "string" }
+        },
+        "channels": {
+          "type": "object",
+          "description": "Defines the channels that are available in the platform. This is a map of channel names to channel definitions.",
+          "additionalProperties": {
+            "$ref": "#/definitions/platform_channel"
+          }
+        },
+        "ecus": {
+          "type": "object",
+          "description": "Defines the ECUs that are available in the platform. This is a map of ecu names to ECU definitions.",
+          "additionalProperties": {
+            "$ref": "#/definitions/platform_ecu"
+          }
+        }
+      }
+    },
+    "instance_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "In order to run a topology you need create an instance that describes what parts of the platform you want to run in your virtual environment, see [docs](https://developer.remotivelabs.com/docs/remotive-topology/usage/instance)",
+      "properties": {
+        "schema": {
+          "type": "string",
+          "const": "remotive-topology-instance:0.24"
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional name of the topology instance"
+        },
+        "includes": {
+          "type": "array",
+          "description": "Instance files to include (.instance.yaml)",
+          "items": { "type": "string" }
+        },
+        "containers": {
+          "type": "object",
+          "description": "Custom containers that are part of the topology and have access to RemotiveBroker and can therefore interact with ECUs in the topology. A common usecase is to run testcase.",
+          "additionalProperties": {
+            "$ref": "#/definitions/container"
+          }
+        },
+        "channels": {
+          "type": "object",
+          "description": "Which channels to instantiate and how. This is a map of channel names to channel instantiations.",
+          "additionalProperties": {
+            "$ref": "#/definitions/instance_channel"
+          }
+        },
+        "ecus": {
+          "type": "object",
+          "description": "Which ECUs to instantiate and how. This is a map of ECU names to ECU instantiations.",
+          "additionalProperties": {
+            "$ref": "#/definitions/instance_ecu"
+          }
+        },
+        "platform": {
+          "description": "The platform that this instance is based on.",
+          "$ref": "#/definitions/platform_schema"
+        },
+        "settings": {
+          "description": "Global settings for the instance",
+          "$ref": "#/definitions/settings"
+        }
+      }
+    },
+    "platform_channel": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["ethernet", "can", "lin", "flexray"] },
+        "database": {
+          "type": "string",
+          "description": "Signal database for this channel"
+        },
+        "source": {
+          "description": "Files where this channel is declared. Set to `true` to use this file as source. (Tooling will generate a list of paths.)",
+          "oneOf": [
+            { "const": true },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        }
+      },
+      "required": ["type"],
+      "oneOf": [
+        { "$ref": "#/definitions/platform_channel_ethernet" },
+        { "$ref": "#/definitions/platform_channel_can" },
+        { "$ref": "#/definitions/platform_channel_lin" },
+        { "$ref": "#/definitions/platform_channel_flexray" }
+      ]
+    },
+    "platform_channel_can": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "can" },
+        "baudrate": { "type": "integer" },
+        "baudrate_fd": { "type": "integer" },
+        "brs": { "type": "boolean", "description": "CANFD Bit Rate Switching" },
+        "database": {
+          "type": "string",
+          "description": "Signal database for this channel"
+        },
+        "source": {
+          "description": "Files where this channel is declared. Set to `true` to use this file as source. (Tooling will generate a list of paths.)",
+          "oneOf": [
+            { "const": true },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        },
+        "secoc": { "$ref": "#/definitions/secoc" },
+        "can_cluster": { "type": "string" },
+        "can_physical_channel_name": { "type": "string" }
+      }
+    },
+    "platform_channel_lin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "lin" },
+        "database": {
+          "type": "string",
+          "description": "Signal database for this channel"
+        },
+        "source": {
+          "description": "Files where this channel is declared. Set to `true` to use this file as source. (Tooling will generate a list of paths.)",
+          "oneOf": [
+            { "const": true },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        },
+        "secoc": { "$ref": "#/definitions/secoc" },
+        "lin_cluster": { "type": "string" },
+        "lin_physical_channel_name": { "type": "string" },
+        "baudrate": { "type": "integer" }
+      }
+    },
+    "platform_channel_flexray": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A FlexRay channel of a FIBEX database. Tooling reads its cluster parameters from the database.",
+      "properties": {
+        "type": { "const": "flexray" },
+        "database": {
+          "type": "string",
+          "description": "FIBEX database for this channel"
+        },
+        "source": {
+          "description": "Files where this channel is declared. Set to `true` to use this file as source. (Tooling will generate a list of paths.)",
+          "oneOf": [
+            { "const": true },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        },
+        "flexray_physical_channel_name": {
+          "type": "string",
+          "description": "The channel's name in its FIBEX database"
+        },
+        "speed": {
+          "type": "integer",
+          "description": "The bit rate in bit/s"
+        },
+        "is_high_low_byte_order": {
+          "type": "boolean",
+          "description": "The cluster's bit order"
+        },
+        "macrotick_microseconds": {
+          "type": "number",
+          "description": "The length of a macrotick in microseconds"
+        },
+        "static_slot_macroticks": {
+          "type": "integer",
+          "description": "The length of a static slot in macroticks"
+        },
+        "cycle_microseconds": {
+          "type": "integer",
+          "description": "The length of the communication cycle in microseconds"
+        },
+        "number_of_static_slots": {
+          "type": "integer",
+          "description": "The slots in the static segment"
+        },
+        "number_of_minislots": {
+          "type": "integer",
+          "description": "The minislots in the dynamic segment"
+        }
+      }
+    },
+    "platform_channel_ethernet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "ethernet" },
+        "database": {
+          "type": "string",
+          "description": "Signal database for this channel"
+        },
+        "source": {
+          "description": "Files where this channel is declared. Set to `true` to use this file as source. (Tooling will generate a list of paths.)",
+          "oneOf": [
+            { "const": true },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        },
+        "someip": {
+          "$ref": "#/definitions/someip"
+        },
+        "secoc": { "$ref": "#/definitions/secoc" },
+        "vlan": { "type": "integer" },
+        "cluster_name": { "type": "string" },
+        "subnet": { "type": "string" },
+        "endpoints": {
+          "type": "object",
+          "description": "All available network endpoints",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "host": {
+                "type": "string",
+                "description": "Network endpoint IP address"
+              },
+              "sockets": {
+                "type": "object",
+                "description": "Available sockets endpoints",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": { "enum": ["udp", "tcp"] },
+                    "port": { "type": "integer", "description": "Port number" },
+                    "socket_connections": {
+                      "type": "array",
+                      "description": "Ethernet PDU connections to other endpoints",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "provided_service_instances": {
+                      "type": "array",
+                      "description": "SOME/IP service instances provided at this endpoint",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "consumed_service_instances": {
+                      "type": "array",
+                      "description": "SOME/IP service instances consumed from this endpoint",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "secoc": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "SecOC on this channel. The platform names the freshness scheme because no signal database format does. CAN, LIN and ethernet channels have it; a FlexRay channel does not, as no signal database holds a FlexRay channel",
+      "properties": {
+        "freshness": {
+          "description": "How the freshness value of a secured PDU is built",
+          "oneOf": [
+            { "const": "counter", "description": "A single AUTOSAR freshness counter per secured PDU (SWS_SecOC UC_SecOC_00200), truncated to its least-significant bits. JASPAR's decoupled counters (UC_SecOC_00202) are a different scheme, which the platform cannot name yet" },
+            { "const": "none", "description": "No freshness value, AUTOSAR profile 2" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "A freshness scheme the platform's owner names; the runtime maps the name to an implementation, and refuses a name it does not know",
+              "properties": {
+                "custom": { "type": "string", "minLength": 1, "description": "The name of the scheme" }
+              },
+              "required": ["custom"]
+            }
+          ]
+        }
+      },
+      "required": ["freshness"]
+    },
+    "someip": {
+      "type": "object",
+      "description": "Defines which SOME/IP service instances are available. This is a map of service instance names to service instance definitions.",
+      "additionalProperties": false,
+      "properties": {
+        "service_discovery_socket": {
+          "type": "string",
+          "description": "Multicast socket for SOME/IP-SD communication"
+        },
+        "services": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/someip_service_instance"
+          }
+        }
+      }
+    },
+    "someip_service_instance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "service_id": { "type": "integer" },
+        "instance_id": { "type": "integer" },
+        "version_major": { "type": "integer" },
+        "version_minor": { "type": "integer" }
+      }
+    },
+    "platform_ecu": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "database": {
+          "type": "string",
+          "description": "ECU extract signal database. Overrides signal database from channel"
+        },
+        "source": {
+          "description": "Files where this ECU is declared. Set to `true` to use this file as source. (Tooling will generate a list of paths.)",
+          "oneOf": [
+            { "const": true },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        },
+        "alias_for": {
+          "type": "string",
+          "description": "Use this to combine ECUs with different names into a single ECU"
+        },
+        "channels": {
+          "type": "object",
+          "description": "Describes which channels the ECU is connected to and details about those connections. This is a map of channel names to channel definitions.",
+          "additionalProperties": {
+            "oneOf": [
+              { "$ref": "#/definitions/platform_ecu_channel" },
+              { "type": "null" }
+            ]
+          }
+        }
+      }
+    },
+    "platform_ecu_channel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "database": { "type": "string" },
+        "config": {
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["ethernet", "can", "lin"] }
+          },
+          "required": ["type"],
+          "oneOf": [
+            { "$ref": "#/definitions/platform_ecu_channel_config_can" },
+            { "$ref": "#/definitions/platform_ecu_channel_config_ethernet" },
+            { "$ref": "#/definitions/platform_ecu_channel_config_lin" }
+          ]
+        }
+      }
+    },
+    "platform_ecu_channel_config_can": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "can" }
+      }
+    },
+    "platform_ecu_channel_config_lin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "lin" },
+        "master": { "type": "boolean" }
+      }
+    },
+    "platform_ecu_channel_config_ethernet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "ethernet" },
+        "host": { "type": "string", "description": "IP address for the ECU" },
+        "provided_endpoints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "List of network endpoints that the ECU provides"
+          }
+        },
+        "mac_address": {
+          "type": "string",
+          "description": "MAC address for the ECU"
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "recordings": { "type": "string", "description": "Path to recordings" },
+        "docker": {
+          "$ref": "#/definitions/settings_docker"
+        },
+        "remotivebroker": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "license_file": {
+              "type": "string",
+              "description": "Optional path to the LICENSE_FILE"
+            },
+            "start_timeout": {
+              "type": "integer",
+              "description": "Time in seconds to wait for broker to start",
+              "default": 60
+            },
+            "image": {
+              "type": "string",
+              "description": "Optional dockerimage to use, will override version. Use this if you have a custom build of RemotiveBroker or want to specify a custom docker registry or mirror."
+            },
+            "build": {
+              "$ref": "#/definitions/container_build",
+              "description": "This is intended for RemotiveLabs debugging and development."
+            },
+            "version": {
+              "type": "string",
+              "description": "Optional RemotiveBroker version, but recommended to specify to ensure consistent behavior."
+            },
+            "ulimit": {
+              "type": "integer",
+              "description": "Optional file descriptor limit (ULIMIT_NOFILE) for broker containers. If not set, the container default is used."
+            },
+            "can_receive_buffer_size": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "description": "Optional size in bytes of the receive buffer every broker asks the kernel for on the device of each of its CAN channels, capped by the host's net.core.rmem_max. If not set, none is asked for and the system's default applies, net.core.rmem_default of the host. Not applied to LIN channels."
+            }
+          }
+        },
+        "api": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "port": {
+              "type": "integer",
+              "description": "Port number forwarded from host to API"
+            },
+            "ssl_port": {
+              "type": "integer",
+              "description": "Port number forwarded from host (localhost only) to the TLS-terminating API listener. Requires server-key.pem and full-chain.pem in ~/.config/remotive/certs/."
+            }
+          }
+        },
+        "ui": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string",
+              "description": "Optional dockerimage to use, will override version. Use this if you have a custom build or want to specify a custom docker registry or mirror."
+            },
+            "version": {
+              "type": "string",
+              "description": "Optional RemotiveWebapp version"
+            },
+            "port": {
+              "type": "integer",
+              "description": "Port number forwarded from host to UI"
+            },
+            "profile": {
+              "type": "string",
+              "description": "Docker profile to use for the UI"
+            }
+          }
+        },
+        "can": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "default_driver": { "enum": ["udp", "dockercan", "remotivebus"] }
+          }
+        },
+        "lin": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Settings for experimental LIN support",
+          "properties": {
+            "default_driver": { "enum": ["udp", "dockercan", "remotivebus"] }
+          }
+        },
+        "topology_broker": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "channels": {
+              "type": "object",
+              "description": "Channels configuration for the TopologyBroker to override defaults. This is a map of channel names to channel definitions.",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "database": {
+                    "type": "string",
+                    "description": "Optional signal database to use for the TopologyBroker. Make sure it includes all frames."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "instance_ecu": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "container": { "$ref": "#/definitions/container" },
+        "channels": {
+          "type": "object",
+          "description": "Describes which channels should be instantiated for the ECU and details about those connections. By default all channels are instantiated. This is a map of channel names to channel definitions.",
+          "additionalProperties": {
+            "oneOf": [
+              { "$ref": "#/definitions/instance_ecu_channel" },
+              {
+                "type": "null",
+                "description": "Use null to indicate that the channel should be instantiated without any specific configuration."
+              }
+            ]
+          }
+        },
+        "external": {
+          "type": "object",
+          "description": "External ECU not managed by topology",
+          "additionalProperties": false
+        },
+        "mock": {
+          "type": "object",
+          "description": "Optional mock used to automatically send and receive messages",
+          "additionalProperties": false,
+          "properties": {
+            "channels": {
+              "type": "object",
+              "description": "Channels that should be included in the mock. By default all channels are included. This is a map of channel names to null. This allows the mock defintion to be very similar to a model defintion.",
+              "additionalProperties": {
+                "oneOf": [{ "type": "null" }]
+              }
+            }
+          }
+        },
+        "models": {
+          "type": "object",
+          "description": "Models that implement ECU behavior. This is a map of model names to model definitions.",
+          "additionalProperties": {
+            "oneOf": [
+              { "$ref": "#/definitions/container_behavioral_model" },
+              { "$ref": "#/definitions/python_behavioral_model" }
+            ]
+          }
+        }
+      }
+    },
+    "container": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "build": { "$ref": "#/definitions/container_build" },
+        "profiles": {
+          "type": "array",
+          "description": "Docker profiles",
+          "items": { "type": "string" }
+        },
+        "image": { "type": "string", "description": "Docker image to use" },
+        "working_dir": {
+          "type": "string",
+          "description": "Working directory inside container"
+        },
+        "command": {
+          "type": "string",
+          "description": "Command to execute in container"
+        },
+        "platform": {
+          "type": "string",
+          "description": "Force a specific platform, eg linux/amd64"
+        },
+        "control_network": {
+          "type": "boolean",
+          "description": "Whether to include the control network in the container configuration, defaults to true"
+        },
+        "ports": {
+          "type": "array",
+          "description": "List of port mappings",
+          "items": { "type": "string" }
+        },
+        "extra_hosts": {
+          "type": "array",
+          "description": "Extra hosts to add to the container, in the format 'host:ip'",
+          "items": { "type": "string" }
+        },
+        "environment": {
+          "type": "array",
+          "description": "Environment variables",
+          "items": { "type": "string" }
+        },
+        "depends_on": {
+          "type": "array",
+          "description": "List of containers that this container depends on",
+          "items": { "type": "string" }
+        },
+        "volumes": {
+          "type": "array",
+          "description": "Volume mappings using short syntax, see https://docs.docker.com/reference/compose-file/services/#short-syntax-5",
+          "items": { "type": "string" }
+        },
+        "cap_add": {
+          "type": "array",
+          "description": "Add container capabilities",
+          "items": { "type": "string" }
+        },
+        "devices": {
+          "type": "array",
+          "description": "Devices to be mapped to the container",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "container_build": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dockerfile": { "type": "string", "description": "Path to dockerfile" },
+        "context": {
+          "type": "string",
+          "description": "Path to context for building dockerfile"
+        },
+        "target": {
+          "type": "string",
+          "description": "Target stage in multi-stage Dockerfile (only used with dockerfile)"
+        },
+        "args": {
+          "type": "array",
+          "description": "Optional build arguments for docker container",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "instance_ecu_channel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "config": {
+          "type": "object",
+          "description": "Optionally restrict what channels the instantiated ECU should be connected to",
+          "properties": {
+            "type": { "enum": ["ethernet", "can", "lin"] }
+          },
+          "required": ["type"],
+          "oneOf": [
+            { "$ref": "#/definitions/instance_ecu_channel_config_can" },
+            { "$ref": "#/definitions/instance_ecu_channel_config_ethernet" },
+            { "$ref": "#/definitions/instance_ecu_channel_config_lin" }
+          ]
+        }
+      }
+    },
+    "instance_ecu_channel_config_can": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "can" }
+      }
+    },
+    "instance_ecu_channel_config_lin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "lin" }
+      }
+    },
+    "instance_ecu_channel_config_ethernet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "ethernet" },
+        "someip": { "$ref": "#/definitions/someip_channel" },
+        "sockets": {
+          "type": "array",
+          "description": "Optionally specify what socket endpoints to instantiate",
+          "items": { "type": "string" }
+        },
+        "create_vlan_interface": { "type": "boolean" }
+      }
+    },
+    "someip_channel": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optionally limit what SOME/IP services should be instantiated",
+      "properties": {
+        "provided_service_instances": {
+          "type": "array",
+          "description": "Optionally limit what provided SOME/IP services should be instantiated",
+          "items": { "type": "string" }
+        },
+        "consumed_service_instances": {
+          "type": "array",
+          "description": "Optionally limit what SOME/IP services should be consumed",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "settings_docker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "registry": {
+          "type": "string",
+          "description": "Global setting of what docker registry to fetch images from. Will be used unless images already have registry path provided."
+        },
+        "mock": { "$ref": "#/definitions/container" },
+        "python": { "$ref": "#/definitions/container" }
+      }
+    },
+    "instance_channel": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["ethernet", "can", "lin", "flexray"] }
+      },
+      "required": ["type"],
+      "oneOf": [
+        { "$ref": "#/definitions/instance_channel_ethernet" },
+        { "$ref": "#/definitions/instance_channel_lin" },
+        { "$ref": "#/definitions/instance_channel_can" },
+        { "$ref": "#/definitions/instance_channel_flexray" }
+      ]
+    },
+    "instance_channel_ethernet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "ethernet" },
+        "driver": { "$ref": "#/definitions/instance_channel_driver_ethernet" },
+        "gateway_ip": { "type": "string" },
+        "topology_broker_ip": { "type": "string" },
+        "tap_config": { "$ref": "#/definitions/instance_channel_tap_config" }
+      }
+    },
+    "instance_channel_driver_can_over_udp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "udp", "description": "Emulate CAN using UDP" },
+        "port": {
+          "type": "integer",
+          "description": "Optional port number to use"
+        },
+        "subnet": { "type": "string", "description": "Optional subnet to use" },
+        "target_host": {
+          "type": "string",
+          "description": "Optional multicast address to use"
+        }
+      },
+      "required": ["type"]
+    },
+    "instance_channel_driver_virtual": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "virtual",
+          "description": "Emulate FlexRay in the topology broker, over a unix socket"
+        }
+      },
+      "required": ["type"]
+    },
+    "instance_channel_driver_docker_can": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "dockercan",
+          "description": "Use socketcan with RemotiveLabs dockercan driver"
+        },
+        "device_name": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,15}$",
+          "description": "Physical hardware device name on the host"
+        },
+        "peer": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,14}$",
+          "description": "Optional name of the device inside the docker container"
+        }
+      },
+      "required": ["type", "device_name"]
+    },
+    "instance_channel_driver_remotivebus_can": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "remotivebus",
+          "description": "Use RemotiveBus driver for CAN traffic"
+        },
+        "config": {
+          "oneOf": [
+            {
+              "type": "object",
+              "description": "Socketcan to map to physical device on host",
+              "properties": {
+                "type": {
+                  "const": "can",
+                  "description": "Run socketcan connected to a hardware interface"
+                },
+                "device": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,15}$",
+                  "description": "Name inside of the docker container."
+                },
+                "host_device": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,15}$",
+                  "description": "Optional name of host interface to connect to. Will default to {device}."
+                },
+                "txqueuelen": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Optional transmit queue length of the host interface. Applied by RemotiveBus only when it brings the interface up; the system default otherwise."
+                }
+              },
+              "required": ["type", "device"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "description": "Virtual CAN for container<->container and container<->host communication",
+              "properties": {
+                "type": {
+                  "const": "vcan",
+                  "description": "Run virtual can"
+                },
+                "device": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,15}$",
+                  "description": "Name inside of the docker container."
+                },
+                "host_device": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,15}$",
+                  "description": "Optional name of host interface to connect to. Will default to 'v{device}'."
+                },
+                "plugin": {
+                  "description": "Optional RemotiveBus plugin section",
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": ["string", "number", "boolean"]
+                  },
+                  "required": ["driver"],
+                  "properties": {
+                    "driver": {
+                      "description": "The name of the RemotiveBus plugin driver",
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "required": ["type", "device"],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": ["type"]
+    },
+    "instance_channel_can_driver": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["dockercan", "udp", "remotivebus"] }
+      },
+      "required": ["type"],
+      "oneOf": [
+        { "$ref": "#/definitions/instance_channel_driver_remotivebus_can" },
+        { "$ref": "#/definitions/instance_channel_driver_docker_can" },
+        { "$ref": "#/definitions/instance_channel_driver_can_over_udp" }
+      ]
+    },
+    "instance_channel_can": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "can" },
+        "driver": { "$ref": "#/definitions/instance_channel_can_driver" }
+      }
+    },
+    "instance_channel_lin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "lin", "description": "Experimental LIN support" },
+        "driver": { "$ref": "#/definitions/instance_channel_can_driver" },
+        "schedule_table_name": { "type": "string" }
+      }
+    },
+    "instance_channel_flexray_driver": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["virtual"] }
+      },
+      "required": ["type"],
+      "oneOf": [{ "$ref": "#/definitions/instance_channel_driver_virtual" }]
+    },
+    "instance_channel_flexray": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "flexray" },
+        "driver": { "$ref": "#/definitions/instance_channel_flexray_driver" }
+      }
+    },
+    "instance_channel_tap_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": ["socket"],
+          "description": "Tap type: 'socket' taps at the socket level. More tap types may be added in the future."
+        },
+        "mode": {
+          "enum": ["selection", "all", "none"],
+          "description": "Tap mode: 'all' taps all sockets, 'selection' taps only listed sockets, 'none' disables tap"
+        },
+        "sockets": {
+          "type": "array",
+          "description": "List of socket names. Only used when mode is 'selection'.",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["mode", "type"],
+      "if": {
+        "properties": { "mode": { "const": "selection" } }
+      },
+      "then": {
+        "required": ["sockets"],
+        "properties": {
+          "sockets": { "minItems": 1 }
+        }
+      }
+    },
+    "instance_channel_driver_ethernet": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": ["macvlan", "ipvlan", "bridge", "external", "remotivebus"]
+        }
+      },
+      "required": ["type"],
+      "oneOf": [
+        { "$ref": "#/definitions/instance_channel_driver_macvlan" },
+        { "$ref": "#/definitions/instance_channel_driver_remotivebus" },
+        { "$ref": "#/definitions/instance_channel_driver_ipvlan" },
+        { "$ref": "#/definitions/instance_channel_driver_bridge" },
+        { "$ref": "#/definitions/instance_channel_driver_external" }
+      ]
+    },
+    "instance_channel_driver_remotivebus": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "remotivebus",
+          "description": "Use remotivebus to connect physical ethernet device"
+        },
+        "device": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,15}$",
+          "description": "Name inside of the docker container."
+        },
+        "host_bridge_device": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,15}$",
+          "description": "The name of the bridge device on the host, will default to the cluster name."
+        },
+        "host_physical_devices": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,15}$"
+          },
+          "minItems": 1,
+          "description": "Optional list of physical ethernet devices to connect the vlan to"
+        }
+      },
+      "required": ["type"]
+    },
+    "instance_channel_driver_macvlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "macvlan",
+          "description": "Use macvlan to connect physical ethernet device"
+        },
+        "device_name": {
+          "type": "string",
+          "description": "Physical device name on the host"
+        }
+      },
+      "required": ["type", "device_name"]
+    },
+    "instance_channel_driver_ipvlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "ipvlan",
+          "description": "Use ipvlan to connect physical ethernet device"
+        },
+        "device_name": {
+          "type": "string",
+          "description": "Physical device name on the host"
+        }
+      },
+      "required": ["type", "device_name"]
+    },
+    "instance_channel_driver_bridge": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "bridge",
+          "description": "Docker bridge network is the default"
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional name of the linux network bridge"
+        }
+      },
+      "required": ["type"]
+    },
+    "instance_channel_driver_external": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "external",
+          "description": "Use an existing docker network"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of an already existing docker network"
+        }
+      },
+      "required": ["type"]
+    },
+    "python_behavioral_model": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "[Deprecated] Python behavioral model, use container instead.",
+      "properties": {
+        "type": { "const": "python" },
+        "container": { "$ref": "#/definitions/container" },
+        "main": {
+          "type": "string",
+          "description": "Main python module to run"
+        },
+        "include": {
+          "type": "string",
+          "description": "Files to be included in the container, must include your python code as module"
+        }
+      },
+      "required": ["type", "main"]
+    },
+    "container_behavioral_model": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Behavioral model using a container. This is the preferred way to define a model.",
+      "properties": {
+        "type": { "const": "container" },
+        "container": { "$ref": "#/definitions/container" }
+      },
+      "required": ["type", "container"]
+    }
+  },
+  "required": ["schema"]
+}
