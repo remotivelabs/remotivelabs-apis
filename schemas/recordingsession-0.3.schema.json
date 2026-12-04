@@ -1,0 +1,140 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://files.remotivelabs.com/schemas/recordingsession-0.3.schema.json",
+  "title": "Remotive Recording Session",
+  "description": "Describes a recording session that includes one or more recording files and how they are mapping to a platform.",
+  "type": "object",
+  "required": ["schema"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "type": "string",
+      "description": "URL of the schema this recording session conforms to.",
+      "const": "https://files.remotivelabs.com/schemas/recordingsession-0.3.schema.json"
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the recording session"
+    },
+    "start_time": {
+      "type": "string",
+      "description": "Start time of the recording session. All other timestamps must be offset relative to this. Formated as either RFC 3339 or unixtimestamp in seconds(s), milliseconds(ms), or microseconds(us)."
+    },
+    "end_time": {
+      "type": "string",
+      "description": "End time of the recording session. Formated as either RFC 3339 date-time or unixtimestamp in seconds(s), milliseconds(ms), or microseconds(us)."
+    },
+    "files": {
+      "type": "array",
+      "description": "Files that are part of the recording session. This is a list of recording files.",
+      "items": {
+        "$ref": "#/definitions/file"
+      }
+    },
+    "mapping": { "$ref": "#/definitions/session_mapping" }
+  },
+  "definitions": {
+    "session_mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How a recording session maps to a platform. This describes how the recording equipment was connected to the platform. Holds the fields of a recording mapping file (recordingmapping.schema.json).",
+      "properties": {
+        "includes": {
+          "type": "array",
+          "description": "Mapping files that this mapping includes. This is a list of mapping files.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "platform": {
+          "type": "array",
+          "description": "Platform files that this mapping applies to. This is a list of platform files.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "devices": {
+          "type": "object",
+          "description": "Mapping from hardware device name to channel. By default the device name is the same as the channel name.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "recording_file_mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How a recording file maps to a platform. This describes how the recording equipment was connected to the platform. By default every channel has a device with the same name.",
+      "properties": {
+        "devices": {
+          "type": "object",
+          "description": "Mapping from hardware device name to channel. By default the device name is the same as the channel name.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["recording", "video"] },
+        "location": {
+          "type": "string",
+          "description": "Path to the file relative to the recording session file."
+        }
+      },
+      "required": ["type", "location"],
+      "oneOf": [
+        { "$ref": "#/definitions/recording_file" },
+        { "$ref": "#/definitions/video_file" }
+      ]
+    },
+    "recording_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "recording" },
+        "location": {
+          "type": "string",
+          "description": "Path to the file relative to the recording session file."
+        },
+        "format": { "enum": ["candump", "csv"] },
+        "default_device": {
+          "type": "string",
+          "description": "Default device for the recording file. Must be specified if file does not contain device."
+        },
+        "offset": {
+          "type": "string",
+          "description": "Optional clock offset compared to recording session. Useful if the recording equipment has unsynchronized clocks. Specified in seconds(s), milliseconds(ms), or microseconds(us)."
+        },
+        "mapping": { "$ref": "#/definitions/recording_file_mapping" }
+      }
+    },
+    "video_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "video" },
+        "location": {
+          "type": "string",
+          "description": "Path to the file relative to the recording session file."
+        },
+        "name": {
+          "type": "string",
+          "description": "Unique name of the video stream, for example front, rear, or left."
+        },
+        "start_time": {
+          "type": "string",
+          "description": "Optional timestamp to indicate when the video was recorded. By default set to start_time of the recording session. Formated as either RFC 3339 or unixtimestamp in seconds(s), milliseconds(ms), or microseconds(us)."
+        },
+        "offset": {
+          "type": "string",
+          "description": "Optional clock offset compared to recording session. Specified in seconds(s), milliseconds(ms), or microseconds(us)."
+        }
+      },
+      "required": ["location", "name"]
+    }
+  }
+}
